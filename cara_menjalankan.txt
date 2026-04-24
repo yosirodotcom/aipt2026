@@ -1,0 +1,5 @@
+Untuk menjalankannya secara lokal:
+
+Masuk ke terminal dan jalankan cd d:\repos\aipt2026\dashboard
+Eksekusi perintah npm run dev
+Buka http://localhost:3000 di web browser.
