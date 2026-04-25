@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef } from 'react';
-import html2canvas from 'html2canvas';
 import { Download } from 'lucide-react';
 
 interface ExportableSectionProps {
@@ -17,27 +16,33 @@ export default function ExportableSection({ id, title, children }: ExportableSec
     if (!sectionRef.current) return;
     
     try {
-      // Temporarily add a class to ensure white background if not set
-      const originalBg = sectionRef.current.style.backgroundColor;
-      sectionRef.current.style.backgroundColor = '#ffffff';
+      // Import html-to-image secara dinamis
+      const { toPng } = await import('html-to-image');
       
-      const canvas = await html2canvas(sectionRef.current, {
-        scale: 3, // High resolution (3x)
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff'
+      // Menunggu sebentar untuk memastikan Recharts sudah render sempurna
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const dataUrl = await toPng(sectionRef.current, {
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+        pixelRatio: 2, // Resolusi tinggi (Retina style)
+        style: {
+          borderRadius: '0px',
+        },
+        // Filter untuk memastikan tidak ada elemen yang mengganggu
+        filter: (node) => {
+          const exclusionClasses = ['export-ignore'];
+          return !exclusionClasses.some(cls => (node as HTMLElement).classList?.contains(cls));
+        }
       });
       
-      // Restore background
-      sectionRef.current.style.backgroundColor = originalBg;
-      
-      const image = canvas.toDataURL("image/png", 1.0);
       const link = document.createElement('a');
-      link.href = image;
+      link.href = dataUrl;
       link.download = `${title.toLowerCase().replace(/\s+/g, '_')}_export.png`;
       link.click();
     } catch (err) {
-      console.error("Error exporting image", err);
+      console.error("Error exporting image:", err);
+      alert("Gagal mengunduh gambar. Pastikan semua chart sudah muncul sepenuhnya di layar.");
     }
   };
 
@@ -47,7 +52,7 @@ export default function ExportableSection({ id, title, children }: ExportableSec
         <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
         <button 
           onClick={handleDownload}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-md hover:bg-slate-50 hover:text-blue-600 transition-colors"
+          className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-md hover:bg-slate-50 hover:text-blue-900 transition-colors"
           title="Download as High-Res Image"
         >
           <Download size={16} />
